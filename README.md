@@ -5,6 +5,8 @@
 **A tiny winter film that lives in your browser.**
 Scroll, and follow one snowflake into the night.
 
+### [✨ Watch it live ✨](https://one-night-in-winter.vercel.app/)
+
 ![Merry Christmas written in golden stars above a frozen lake](preview/finale.jpg)
 
 *Designed and built with cold hands and hot chocolate by **Jerry*** ☕
@@ -27,7 +29,7 @@ Scroll, and follow one snowflake into the night.
 - 🖱️ **Move your mouse** to leave a trail of golden dust, and tickle the tree
 - 🌨️ **Press and hold** to raise a blizzard, then **let go** to freeze time
 - 🎆 **Click** at the very end to light up the sky
-- 🔔 **Turn the sound on** for wind, soft pads and faraway bells
+- 🎵 **Turn the music on** for *Silent Night* on a little music box, and stay to the end for *We Wish You a Merry Christmas*
 
 ## ⛄ Run it yourself
 
@@ -42,7 +44,7 @@ Then open http://localhost:8124 and scroll slowly.
 ## 🪄 What it's made of
 
 Three.js, GSAP ScrollTrigger, custom GLSL shaders and the Web Audio API.
-There are no 3D models, image files or sound files in the film: every tree, window and bell is made in code.
+There are no 3D models, image files or sound files in the film: every tree, window and musical note is made in code. Both carols are old public-domain tunes.
 
 It turns its own sparkle down on phones and slower computers, and swaps the flying camera for still scenes if you prefer reduced motion.
 

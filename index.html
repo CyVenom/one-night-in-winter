@@ -95,7 +95,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 <p class="hint" data-in=".285" data-out=".40">Press and hold to raise a blizzard. Let go to stop time.</p>
 <p class="hint" data-in=".985" data-out="2" id="lastHint">Click anywhere to light the sky</p>
 <p class="hint credit" data-in=".965" data-out="2">Designed and built by Jerry</p>
-<button id="sound" type="button" aria-pressed="false">Sound off</button>
+<button id="sound" type="button" aria-pressed="false">Music off</button>
 <div id="loader" role="status" aria-label="Loading"><svg viewBox="-50 -50 100 100" aria-hidden="true"></svg></div>
 <div id="fallback" role="alert"><h2>One Night in Winter</h2><p id="why">This film is drawn live by your graphics card, and this browser has WebGL 2 turned off. Try a current version of Chrome, Edge, Firefox or Safari.</p></div>
 <noscript><style>#loader,#track,#sound,.hint{display:none!important}#fallback{display:grid}</style></noscript>
@@ -1203,38 +1203,72 @@ function launch() {
   burstU.uB.value[burstN++ % BURSTS].set(p.x, p.y, p.z, now); pending.push([now + .55, p]); audio.chime(1);
 }
 
-/* ───────────────────────── sound: nothing but oscillators and noise ───────────────────────── */
+/* ───────────────────────── sound: two old carols on a music box, played by oscillators ───────────────────────── */
+// each bar: beats, melody as "note:length", chord as "beat:root,third,fifth"
+const CAROLS = [
+  { beat: .49, loop: 0, bars: [ // Silent Night (Gruber, 1818)
+    [6, 'G5:1.5 A5:.5 G5:1 E5:3', '0:C3,E4,G4'], [6, 'G5:1.5 A5:.5 G5:1 E5:3', '0:C3,E4,G4'],
+    [6, 'D6:2 D6:1 B5:3', '0:G2,D4,G4'], [6, 'C6:2 C6:1 G5:3', '0:C3,E4,G4'],
+    [6, 'A5:2 A5:1 C6:1.5 B5:.5 A5:1', '0:F2,F4,A4'], [6, 'G5:1.5 A5:.5 G5:1 E5:3', '0:C3,E4,G4'],
+    [6, 'A5:2 A5:1 C6:1.5 B5:.5 A5:1', '0:F2,F4,A4'], [6, 'G5:1.5 A5:.5 G5:1 E5:3', '0:C3,E4,G4'],
+    [6, 'D6:2 D6:1 F6:1.5 D6:.5 B5:1', '0:G2,D4,F4'], [6, 'C6:3 E6:3', '0:C3,E4,G4'],
+    [6, 'C6:1.5 G5:.5 E5:1 G5:1.5 F5:.5 D5:1', '0:C3,E4,G4 3:G2,D4,F4'], [6, 'C5:5', '0:C3,E4,G4'] ] },
+  { beat: .33, loop: 1, bars: [ // We Wish You a Merry Christmas (traditional)
+    [1, 'C5:1', ''],
+    [3, 'F5:1 F5:.5 G5:.5 F5:.5 E5:.5', '0:F2,A3,C4'], [3, 'D5:1 D5:1 D5:1', '0:Bb2,Bb3,D4'],
+    [3, 'G5:1 G5:.5 A5:.5 G5:.5 F5:.5', '0:G2,B3,D4'], [3, 'E5:1 C5:1 C5:1', '0:C3,G3,C4'],
+    [3, 'A5:1 A5:.5 Bb5:.5 A5:.5 G5:.5', '0:A2,Db4,E4'], [3, 'F5:1 D5:1 C5:.5 C5:.5', '0:D3,F3,A3'],
+    [3, 'D5:1 G5:1 E5:1', '0:Bb2,Bb3,D4 1:C3,Bb3,E4'], [3, 'F5:2 C5:1', '0:F2,A3,C4'],
+    [3, 'F5:1 F5:1 F5:1', '0:F2,A3,C4'], [3, 'E5:2 E5:1', '0:C3,G3,C4'], [3, 'F5:1 E5:1 D5:1', '0:G2,B3,D4'], [3, 'C5:2 G5:1', '0:C3,G3,E4'],
+    [3, 'A5:1 G5:1 F5:1', '0:F2,A3,C4'], [3, 'C6:1 C5:1 C5:.5 C5:.5', '0:C3,G3,E4'],
+    [3, 'D5:1 G5:1 E5:1', '0:Bb2,Bb3,D4 1:C3,Bb3,E4'], [3, 'F5:2 C5:1', '0:F2,A3,C4'] ] }
+];
+const hz = n => { const [, l, f, o] = /^([A-G])(b?)(\d)$/.exec(n); return 440 * 2 ** (({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[l] - (f ? 1 : 0) + (+o + 1) * 12 - 69) / 12); };
 const audio = {
-  ctx: null, on: false, next: 0, chord: -1,
-  chords: [[110, 164.81, 220, 329.63], [98, 146.83, 220, 293.66], [87.31, 174.61, 261.63, 329.63], [130.81, 196, 261.63, 392], [116.54, 174.61, 293.66, 349.23], [130.81, 196, 329.63, 493.88]],
-  scale: [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51],
+  ctx: null, on: false, song: 0, bar: 0, at: 0, last: 0, lush: 0,
   build() {
     const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), G = v => { const g = c.createGain(); g.gain.value = v; return g; };
-    this.master = G(0); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 9000; const comp = c.createDynamicsCompressor(); this.master.connect(this.tone).connect(comp).connect(c.destination);
-    const L = c.sampleRate * 5, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.75 - .6 * t); d[i] = lp * Math.pow(1 - t, 2.8); } }
-    this.verb = c.createConvolver(); this.verb.buffer = ir; const wet = G(.55); this.verb.connect(wet).connect(this.master);
-    const nb = c.createBuffer(2, c.sampleRate * 7, c.sampleRate); for (let k = 0; k < 2; k++) { const d = nb.getChannelData(k); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .985 + (Math.random() * 2 - 1) * .12; d[i] = b; } }
-    const src = c.createBufferSource(); src.buffer = nb; src.loop = true; this.windF = c.createBiquadFilter(); this.windF.type = 'bandpass'; this.windF.frequency.value = 380; this.windF.Q.value = .8; this.wind = G(0); src.connect(this.windF).connect(this.wind).connect(this.master);
-    const wh = c.createBiquadFilter(); wh.type = 'bandpass'; wh.Q.value = 9; wh.frequency.value = 760; this.whF = wh; this.whistle = G(0); src.connect(wh).connect(this.whistle).connect(this.verb); src.start();
-    this.padF = c.createBiquadFilter(); this.padF.type = 'lowpass'; this.padF.frequency.value = 420; this.padF.Q.value = .4; this.pad = G(0); this.padF.connect(this.pad); this.pad.connect(this.master); this.pad.connect(this.verb);
-    this.voices = [0, 1, 2, 3].map(i => [-5, 4].map(det => { const s = c.createOscillator(); s.type = i ? 'triangle' : 'sine'; s.detune.value = det; s.frequency.value = 110; const g = G(i ? .16 : .3); s.connect(g).connect(this.padF); s.start(); return s; }));
+    this.master = G(0); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = .3; this.tone.frequency.value = 9000; const comp = c.createDynamicsCompressor(); this.master.connect(this.tone).connect(comp).connect(c.destination);
+    const L = c.sampleRate * 3.2 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.7 - .5 * t); d[i] = lp * Math.pow(1 - t, 3); } }
+    this.verb = c.createConvolver(); this.verb.buffer = ir; this.verb.connect(G(.42)).connect(this.master);
+    this.keys = G(1); this.keys.connect(this.master); this.keys.connect(this.verb);
+    this.padF = c.createBiquadFilter(); this.padF.type = 'lowpass'; this.padF.frequency.value = 900; this.padF.Q.value = .2; this.padF.connect(this.master); this.padF.connect(this.verb);
+    // a blizzard is only a soft hush, like snow against a window
+    const nb = c.createBuffer(2, c.sampleRate * 5, c.sampleRate); for (let k = 0; k < 2; k++) { const d = nb.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(); src.buffer = nb; src.loop = true; hp.type = 'highpass'; hp.frequency.value = 700; hp.Q.value = .1; lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = .1; this.hush = G(0); src.connect(hp).connect(lp).connect(this.hush).connect(this.master); src.start();
   },
   async toggle() {
-    if (!this.ctx) this.build(); this.on = !this.on; const b = document.getElementById('sound'); b.setAttribute('aria-pressed', this.on); b.textContent = this.on ? 'Sound on' : 'Sound off';
-    if (this.on) await this.ctx.resume(); this.master.gain.cancelScheduledValues(0); this.master.gain.setTargetAtTime(this.on ? .85 : 0, this.ctx.currentTime, this.on ? 1.2 : .35);
+    if (!this.ctx) this.build(); this.on = !this.on; const b = document.getElementById('sound'); b.setAttribute('aria-pressed', this.on); b.textContent = this.on ? 'Music on' : 'Music off';
+    if (this.on) { await this.ctx.resume(); if (!this.at || this.at < this.ctx.currentTime) { this.at = this.ctx.currentTime + .8; this.bar = 0; } }
+    this.master.gain.cancelScheduledValues(0); this.master.gain.setTargetAtTime(this.on ? .9 : 0, this.ctx.currentTime, this.on ? .3 : .25);
   },
-  bell(f, v, when = 0) {
-    const c = this.ctx, t = c.currentTime + when, out = c.createGain(), pan = c.createStereoPanner(); pan.pan.value = Math.random() * 1.4 - .7; out.gain.value = v; out.connect(pan); pan.connect(this.verb); const dry = c.createGain(); dry.gain.value = .16; pan.connect(dry).connect(this.master);
-    [[1, 1, 4.5], [2.01, .5, 3], [2.76, .32, 2.1], [4.07, .16, 1.3], [5.42, .1, .8]].forEach(([m, a, d]) => { const s = c.createOscillator(), g = c.createGain(); s.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g).connect(out); s.start(t); s.stop(t + d + .1); });
+  pluck(f, v, t, ring = 2.4) { // a music box tine: pure, bright at the strike, quick to soften
+    const c = this.ctx, out = c.createGain(), pan = c.createStereoPanner(); out.gain.value = v; pan.pan.value = clamp((Math.log2(f / 660)) * .35, -.5, .5); out.connect(pan).connect(this.keys);
+    [[1, 1, ring], [2, .22, ring * .6], [4, .10, ring * .28], [6.27, .035, .22]].forEach(([m, a, d]) => { const s = c.createOscillator(), g = c.createGain(); s.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g).connect(out); s.start(t); s.stop(t + d + .05); });
   },
-  chime() { if (!this.on) return; const i = Math.random() * 4 | 0;[0, 2, 4].forEach((k, n) => this.bell(this.scale[(i + k) % 8], .07, .5 + n * .09)); },
+  warm(f, v, t, len) { // slow strings under the tune
+    const c = this.ctx, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.45, len * .4)); g.gain.setValueAtTime(v, t + len * .8); g.gain.linearRampToValueAtTime(0, t + len + .5); g.connect(this.padF);
+    for (const det of [-5, 5]) { const s = c.createOscillator(); s.type = 'triangle'; s.frequency.value = f; s.detune.value = det; s.connect(g); s.start(t); s.stop(t + len + .55); }
+  },
+  playBar(song, [beats, tune, harmony], t) {
+    const q = song.beat, wide = this.lush; let x = 0;
+    for (const n of tune.split(' ')) { const [k, l] = n.split(':'), f = hz(k); this.pluck(f, .20 * (x ? .9 : 1), t + x * q + Math.random() * .008, 1.6 + l * q); if (wide > .3) this.pluck(f * 2, .035 * wide, t + x * q + .012, 1.2); x += +l; }
+    const parts = harmony ? harmony.split(' ') : [];
+    parts.forEach((p, i) => {
+      const [b, notes] = p.split(':'), end = parts[i + 1] ? +parts[i + 1].split(':')[0] : beats, f = notes.split(',').map(hz), len = (end - b) * q;
+      f.forEach((h, j) => this.warm(h, (j ? .035 : .06) * (.6 + .4 * wide), t + b * q, len)); this.pluck(f[0] * 2, .07, t + b * q, 1.8);
+      const arp = [f[1], f[2], f[0] * 4, f[2], f[1] * 2, f[2]]; for (let k = 1; k < end - b; k++) this.pluck(arp[k % 6], .045 + .03 * wide, t + (+b + k) * q, 1.3);
+    });
+  },
+  chime() { if (!this.on) return; const t = this.ctx.currentTime + .5;['C6', 'F6', 'A6', 'C7'].forEach((n, i) => this.pluck(hz(n), .06, t + i * .07, 2)); },
   update(p, storm, ts) {
-    if (!this.on) return; const c = this.ctx, t = c.currentTime, set = (a, v, k = .5) => a.setTargetAtTime(v, t, k), gust = .5 + .5 * Math.sin(t * .23) * Math.sin(t * .13 + 1);
-    const open = ss(.08, .18, p) * (1 - .82 * ss(.80, .83, p) * (1 - ss(.90, .94, p)));
-    set(this.wind.gain, (.05 + open * (.16 + .16 * gust) + storm * .75) * mix(.12, 1, ts)); set(this.windF.frequency, 260 + gust * 240 + storm * 620); set(this.whistle.gain, (open * .02 * gust + storm * .16) * ts); set(this.whF.frequency, 620 + gust * 280 + storm * 420);
-    set(this.pad.gain, mix(.10, .24, ss(.4, .7, p)), 1.2); set(this.padF.frequency, 260 + 900 * ss(.52, .70, p) * (1 - .4 * ss(.8, .84, p)) + 500 * ss(.93, 1, p), 1); set(this.tone.frequency, mix(520, 9000, ts), .3);
-    const k = p < .1 ? 0 : p < .40 ? 1 : p < .54 ? 2 : p < .79 ? 3 : p < .91 ? 4 : 5; if (k !== this.chord) { this.chord = k; this.voices.forEach((v, i) => v.forEach(s => s.frequency.setTargetAtTime(this.chords[k][i], t, 1.4))); }
-    if (t > this.next) { const busy = ss(.5, .7, p); this.next = t + mix(7, 2.4, busy) * (.6 + Math.random() * .9) / Math.max(ts, .3); if (ts > .5) this.bell(this.scale[Math.random() * 8 | 0] * (Math.random() < .3 ? .5 : 1), mix(.035, .06, busy)); }
+    if (!this.on || !this.at) return; const t = this.ctx.currentTime; this.lush = ss(.50, .68, p);
+    this.hush.gain.setTargetAtTime(storm * .045 * ts, t, .4); this.tone.frequency.setTargetAtTime(mix(1500, 9000, ts), t, .3);
+    if (this.at < t - 1) this.at = t + .1; // the tab was asleep: pick the tune back up
+    while (this.at < t + .35) { // songs only ever change on a bar line
+      const want = p > (this.song ? .90 : .935) ? 1 : 0; if (want !== this.song) { this.song = want; this.bar = 0; }
+      const s = CAROLS[this.song], b = s.bars[this.bar]; this.playBar(s, b, this.at); this.at += b[0] * s.beat; if (++this.bar >= s.bars.length) this.bar = s.loop;
+    }
   }
 };
 document.getElementById('sound').addEventListener('click', () => audio.toggle());
@@ -1367,7 +1401,7 @@ let last = performance.now();
 const tick = () => { const t = performance.now(), dt = (t - last) / 1000; last = t; watchPerf(dt); update(Math.min(dt, .05)); draw(); };
 gsap.ticker.add(tick);
 document.addEventListener('visibilitychange', () => { last = performance.now(); perf.hold = 1; if (audio.ctx && audio.on) document.hidden ? audio.ctx.suspend() : audio.ctx.resume(); });
-if (params.has('debug')) window.__film = { state, hold, perf, renderer, tier, gpu, get size() { return [W, H]; } };
+if (params.has('debug')) window.__film = { state, hold, perf, renderer, tier, gpu, audio, get size() { return [W, H]; } };
 }
 </script>
 </body>
