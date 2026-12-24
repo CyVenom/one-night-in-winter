@@ -1,10 +1,13 @@
 <!DOCTYPE html>
+<!-- One Night in Winter. Designed and built by Jerry. © 2026 Jerry, all rights reserved. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>One Night in Winter</title>
 <meta name="description" content="An interactive winter film. Scroll to travel through one night, from a single snowflake to a sky of golden stars.">
+<meta name="author" content="Jerry">
+<meta name="copyright" content="© 2026 Jerry. All rights reserved.">
 <meta name="theme-color" content="#02040a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2302040a'/%3E%3Cpath d='M16 4v24M5.6 10l20.8 12M26.4 10L5.6 22' stroke='%23e9c98f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -43,6 +46,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
   text-align:center;font-size:clamp(1.15rem,1.3vw,1.4rem);font-weight:500;color:var(--silver);text-wrap:balance;
   text-shadow:0 0 .25rem var(--night),0 0 .7rem var(--night),0 0 1.4rem var(--night);pointer-events:none;opacity:0;visibility:hidden
 }
+.credit{bottom:auto;right:auto;top:max(1.1rem,env(safe-area-inset-top));text-align:left;line-height:2.75rem}
 #sound{
   position:fixed;z-index:5;top:max(1.1rem,env(safe-area-inset-top));right:calc(var(--edge) - .75rem);
   min-height:2.75rem;padding:.4rem .75rem;border:0;background:none;cursor:pointer;
@@ -90,6 +94,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 <p class="hint" data-in="-1" data-out=".03">Scroll slowly</p>
 <p class="hint" data-in=".285" data-out=".40">Press and hold to raise a blizzard. Let go to stop time.</p>
 <p class="hint" data-in=".985" data-out="2" id="lastHint">Click anywhere to light the sky</p>
+<p class="hint credit" data-in=".965" data-out="2">Designed and built by Jerry</p>
 <button id="sound" type="button" aria-pressed="false">Sound off</button>
 <div id="loader" role="status" aria-label="Loading"><svg viewBox="-50 -50 100 100" aria-hidden="true"></svg></div>
 <div id="fallback" role="alert"><h2>One Night in Winter</h2><p id="why">This film is drawn live by your graphics card, and this browser has WebGL 2 turned off. Try a current version of Chrome, Edge, Firefox or Safari.</p></div>
